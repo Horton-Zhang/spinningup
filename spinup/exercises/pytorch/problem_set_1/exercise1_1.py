@@ -23,12 +23,18 @@ def gaussian_likelihood(x, mu, log_std):
     Returns:
         Tensor with shape [batch]
     """
-    #######################
-    #                     #
-    #   YOUR CODE HERE    #
-    #                     #
-    #######################
-    return torch.zeros(1)
+    log_std = log_std.to(dtype=x.dtype, device=x.device)
+    log2pi = torch.log(torch.tensor(2.0 * np.pi, dtype=x.dtype, device=x.device))
+
+    return torch.sum(
+        -0.5
+        * (
+            ((x - mu) / torch.exp(log_std)) ** 2
+            + 2.0 * log_std
+            + log2pi
+        ),
+        dim=1,
+    )
 
 
 if __name__ == '__main__':
