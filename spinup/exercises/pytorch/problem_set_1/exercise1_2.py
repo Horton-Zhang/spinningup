@@ -1,3 +1,4 @@
+from spinup.exercises.pytorch.problem_set_1.exercise1_2_auxiliary import ExerciseActorCritic
 import torch
 import torch.nn as nn
 import numpy as np
@@ -22,7 +23,7 @@ def mlp(sizes, activation, output_activation=nn.Identity):
 
     Args:
         sizes: Tuple, list, or other iterable giving the number of units
-            for each layer of the MLP. 
+            for each layer of the MLP.
 
         activation: Activation function for all layers except last.
 
@@ -38,7 +39,14 @@ def mlp(sizes, activation, output_activation=nn.Identity):
     #   YOUR CODE HERE    #
     #                     #
     #######################
-    pass
+    layers = []
+    for i in range(len(sizes) - 1):
+        layers.append(nn.Linear(sizes[i], sizes[i + 1]))
+        if i < len(sizes) - 2:
+            layers.append(activation())
+        else:
+            layers.append(output_activation())
+    return nn.Sequential(*layers)
 
 class DiagonalGaussianDistribution:
 
@@ -57,7 +65,11 @@ class DiagonalGaussianDistribution:
         #   YOUR CODE HERE    #
         #                     #
         #######################
-        pass
+        # 从标准正态分布采样
+        eps = torch.randn_like(self.mu)
+        # 重参数化技巧：sample = mu + std * eps
+        std = torch.exp(self.log_std)
+        return self.mu + std * eps
 
     #================================(Given, ignore)==========================================#
     def log_prob(self, value):
@@ -76,7 +88,7 @@ class MLPGaussianActor(nn.Module):
         Initialize an MLP Gaussian Actor by making a PyTorch module for computing the
         mean of the distribution given a batch of observations, and a log_std parameter.
 
-        Make log_std a PyTorch Parameter with the same shape as the action vector, 
+        Make log_std a PyTorch Parameter with the same shape as the action vector,
         independent of observations, initialized to [-0.5, -0.5, ..., -0.5].
         (Make sure it's trainable!)
         """
@@ -85,9 +97,11 @@ class MLPGaussianActor(nn.Module):
         #   YOUR CODE HERE    #
         #                     #
         #######################
-        # self.log_std = 
-        # self.mu_net = 
-        pass 
+        # 创建均值网络：观测 -> 隐藏层 -> 动作均值
+        self.mu_net = mlp([obs_dim] + list(hidden_sizes) + [act_dim], activation)
+
+        # 创建对数标准差参数，初始化为 [-0.5, -0.5, ..., -0.5]
+        self.log_std = nn.Parameter(-0.5 * torch.ones(act_dim)) 
 
     #================================(Given, ignore)==========================================#
     def forward(self, obs, act=None):

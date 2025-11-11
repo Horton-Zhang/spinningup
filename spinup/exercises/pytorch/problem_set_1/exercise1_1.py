@@ -1,5 +1,6 @@
 import torch
 import numpy as np
+import math
 
 """
 
@@ -28,7 +29,21 @@ def gaussian_likelihood(x, mu, log_std):
     #   YOUR CODE HERE    #
     #                     #
     #######################
-    return torch.zeros(1)
+    # 计算标准差
+    std = torch.exp(log_std)
+
+    # 如果 log_std 的形状是 [dim]，需要广播到 [batch, dim]
+    if log_std.dim() == 1:
+        std = std.unsqueeze(0).expand(x.shape[0], -1)
+        log_std = log_std.unsqueeze(0).expand(x.shape[0], -1)
+
+    # 计算对数似然
+    # log p(x|μ,σ) = -0.5 * log(2π) - log(σ) - 0.5 * ((x-μ)/σ)²
+    # 对于多维情况，对所有维度求和
+    log_likelihood = -0.5 * torch.log(torch.tensor(2 * math.pi)) - log_std - 0.5 * ((x - mu) / std) ** 2
+    log_likelihood = torch.sum(log_likelihood, dim=-1)
+
+    return log_likelihood
 
 
 if __name__ == '__main__':
