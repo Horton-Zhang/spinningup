@@ -33,7 +33,7 @@ def gaussian_likelihood(x, mu, log_std):
             + 2.0 * log_std
             + log2pi
         ),
-        dim=1,
+        dim=-1,
     )
 
 
